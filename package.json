@@ -11,7 +11,10 @@
   },
   "dependencies": {
     "react": "19.0.0",
-    "react-native": "0.79.6"
+    "react-native": "0.79.6",
+    "react-native-android-location-enabler": "^3.0.1",
+    "react-native-ble-manager": "^12.2.0",
+    "react-native-permissions": "^5.4.2"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",
