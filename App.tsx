@@ -6,15 +6,10 @@
  */
 
 import React from 'react';
-import {
-  Dimensions,
-  SafeAreaView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-} from 'react-native';
+import {SafeAreaView, StyleSheet, Text, TouchableOpacity} from 'react-native';
 import BleServiceManager from './src/services/BLEServiceManager';
 import {useBLE} from './src/hooks/useBLE';
+import {ListBLE} from './src/components/Bluetooth/ListBLE';
 
 function App(): React.JSX.Element {
   const bleManager = BleServiceManager.getInstance();
@@ -34,7 +29,7 @@ function App(): React.JSX.Element {
   }, [bleManager]);
 
   return (
-    <SafeAreaView>
+    <SafeAreaView style={styles.container}>
       <Text>Open up App.tsx to start working on your app!</Text>
 
       <TouchableOpacity onPress={onPressScan} style={styles.sectionContainer}>
@@ -42,15 +37,20 @@ function App(): React.JSX.Element {
           {isScanning ? 'Scanning' : 'Start Scan'}
         </Text>
       </TouchableOpacity>
+      <ListBLE />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  container: {
+    padding: 16,
+    flex: 1,
+  },
   sectionContainer: {
     marginTop: 32,
     paddingHorizontal: 24,
-    width: Dimensions.get('window').width,
+    width: '100%',
     height: 50,
     backgroundColor: 'blue',
     justifyContent: 'center',

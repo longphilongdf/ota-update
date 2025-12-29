@@ -1,9 +1,6 @@
 import BleManager, {
   BleDisconnectPeripheralEvent,
   BleManagerDidUpdateValueForCharacteristicEvent,
-  BleScanCallbackType,
-  BleScanMatchMode,
-  BleScanMode,
   BleState,
   Peripheral,
 } from 'react-native-ble-manager';
@@ -27,7 +24,7 @@ import {
 } from '../constants.ts/string';
 
 const SECONDS_TO_SCAN_FOR = 5;
-const ALLOW_DUPLICATES = true;
+const ALLOW_DUPLICATES = false;
 
 declare module 'react-native-ble-manager' {
   // enrich local contract with custom state properties needed by App.tsx
@@ -98,6 +95,12 @@ class BleServiceManager {
     ];
   }
 
+  public registerPeripheralsChangeCallback(
+    callback: (peripherals: Map<Peripheral['id'], Peripheral>) => void,
+  ): void {
+    this.onPeripheralsChange = callback;
+  }
+
   public cleanup(): void {
     console.log('[BleServiceManager] cleaning up. Removing listeners...');
     for (const listener of this.listeners) {
@@ -120,12 +123,11 @@ class BleServiceManager {
         if (state === BleState.On) {
           this.setIsScanning(true);
           console.log('[startScan] starting scan...');
-          await BleManager.scan([], timeScan, ALLOW_DUPLICATES, {
-            manufacturerData: {manufacturerId: 1102},
-            matchMode: BleScanMatchMode.Sticky,
-            scanMode: BleScanMode.LowLatency,
-            callbackType: BleScanCallbackType.AllMatches,
-          });
+          await BleManager.scan(
+            ['99e25549-481f-490c-87c3-7d5042f16bc7'],
+            timeScan,
+            ALLOW_DUPLICATES,
+          );
           console.log('[startScan] scan promise returned successfully.');
         } else {
           await this.requestBLEPermission();
@@ -144,12 +146,15 @@ class BleServiceManager {
       `[handleDisconnectedPeripheral][${event.peripheral}] disconnected.`,
     );
     //if disconect it will redirect device list
+    this.setPeripherals({id: event.peripheral, connected: false});
+  }
+
+  public async handleDisConnectDevice(device?: Peripheral): Promise<void> {
     try {
-      this.isPressDisconnect = true;
-      const peripheral = (event.peripheral ??
-        this.deviceSelected) as unknown as Peripheral;
+      const peripheral = device ?? this.deviceSelected;
       if (peripheral) {
         await BleManager.disconnect(peripheral.id);
+
         this.setPeripherals({
           id: peripheral.id,
           connected: false,
@@ -159,7 +164,6 @@ class BleServiceManager {
     } catch (error) {
       console.error('Failed to Disconnect device:', error);
     }
-    this.setPeripherals({id: event.peripheral, connected: false});
   }
 
   public async requestBLEPermission(): Promise<void> {
@@ -331,6 +335,8 @@ class BleServiceManager {
     console.log(this.listPeripherals, 'Discovered Peripheral', peripheral);
 
     if (this.onPeripheralsChange) {
+      console.log(this.listPeripherals, 'Discovered Peripheral2', peripheral);
+
       this.onPeripheralsChange(this.peripherals);
     }
   }
@@ -458,6 +464,14 @@ class BleServiceManager {
     } finally {
       this.isConnecting = false;
     }
+  }
+
+  public async connectDevices(device: Peripheral): Promise<void> {
+    await this.connectPeripherals([device]);
+  }
+
+  public getPeripheralsList(): Peripheral[] {
+    return this.listPeripherals;
   }
 
   public registerScanningChangeCallback(
